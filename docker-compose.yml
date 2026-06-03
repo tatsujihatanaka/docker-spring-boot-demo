@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # 1. データベース（MySQL）の設定
+  db-server:
+    image: mysql:8.0
+    container_name: mysql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: demodb
+      MYSQL_USER: demouser
+      MYSQL_PASSWORD: demopass
+    command: [
+      "--character-set-server=utf8mb4",
+      "--collation-server=utf8mb4_unicode_ci"
+    ]
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  # 2. アプリケーション（Spring Boot）の設定
+  app-server:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: spring-app
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db-server
+    environment:
+      # コンテナ間通信のため、DBのホスト名にはサービス名の 'mysql' を指定します
+      SPRING_DATASOURCE_URL: jdbc:mysql://db-server:3306/demodb?allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: demouser
+      SPRING_DATASOURCE_PASSWORD: demopass
+
+# データの永続化用ボリューム
+volumes:
+  mysql_data:
